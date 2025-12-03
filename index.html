@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bulk Typing Mastery</title>
+
+<style>
+  :root {
+    --background-black: #000;
+    --text-white: #FFF;
+    --correct-green: #4CAF50;
+    --incorrect-red: #F44336;
+  }
+
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap');
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html, body {
+    font-family: 'JetBrains Mono', monospace;
+    overflow: hidden;
+    background: var(--background-black);
+    color: var(--text-white);
+    user-select: none;
+  }
+
+  #matrix-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 1;
+    opacity: 0.15;
+  }
+
+  /* Stars container - real twinkling stars */
+  .stars-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  /* Small white circle stars with twinkling effect */
+  .star {
+    position: absolute;
+    background: var(--text-white);
+    border-radius: 50%;
+    opacity: 0.8;
+    animation: twinkle 3s infinite ease-in-out;
+  }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    padding: 20px;
+  }
+
+  .container {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    max-width: 1200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 30px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .logo-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+  }
+
+  .fairblock-logo {
+    width: 100px;
+    height: 100px;
+  }
+
+  h1 {
+    font-size: 3.5rem;
+    font-weight: 700;
+  }
+
+  .subtitle {
+    font-size: 1.2rem;
+    font-weight: 300;
+  }
+
+  .controls {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  button {
+    background: var(--background-black);
+    border: 2px solid var(--text-white);
+    color: var(--text-white);
+    padding: 12px 24px;
+    cursor: pointer;
+    font-weight: 500;
+    border-radius: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  button:hover {
+    background: var(--text-white);
+    color: var(--background-black);
+  }
+
+  button.selected {
+    background: var(--text-white);
+    color: var(--background-black);
+  }
+
+  #start-btn {
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .game-container {
+    width: 100%;
+    max-width: 1000px;
+    position: relative;
+  }
+
+  .progress-container {
+    width: 100%;
+    height: 8px;
+    background: #333;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: var(--text-white);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+  }
+
+  .stats-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #111;
+    border: 1px solid #444;
+    border-radius: 12px;
+    padding: 15px 25px;
+    margin-bottom: 20px;
+    font-size: 0.95rem;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .stat-label {
+    color: #aaa;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .stat-value {
+    color: var(--text-white);
+    font-weight: 600;
+    font-size: 1.1rem;
+  }
+
+  .combo-indicator {
+    animation: pulse 1s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+
+  .typing-area {
+    background: #111;
+    border: 2px solid #444;
+    border-radius: 16px;
+    padding: 30px;
+    font-size: 1.8rem;
+    line-height: 2.4rem;
+    height: 200px;
+    overflow: hidden;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: var(--text-white);
+    outline: none;
+    position: relative;
+  }
+
+  .typing-area:focus {
+    border-color: var(--text-white);
+  }
+
+  .word { white-space: nowrap; position: relative; }
+  .char { display: inline-block; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); position: relative; }
+
+  .correct { color: var(--correct-green); }
+  .incorrect { color: var(--incorrect-red); animation: shake 0.3s ease-in-out; }
+  .current { background: #444; border-radius: 4px; padding: 2px 4px; margin: -2px -4px; }
+
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+
+  .results-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .results {
+    background: #111;
+    border: 2px solid var(--text-white);
+    border-radius: 20px;
+    padding: 40px;
+    color: var(--text-white);
+    font-size: 1.2rem;
+    text-align: center;
+    min-width: 450px;
+    max-width: 90vw;
+  }
+
+  .results h2 {
+    color: var(--text-white);
+    margin-bottom: 30px;
+    font-size: 2.2rem;
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+    margin: 30px 0;
+  }
+
+  .result-item {
+    background: #222;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #444;
+  }
+
+  .result-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--text-white);
+  }
+
+  .result-label {
+    color: #aaa;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .hidden { display: none !important; }
+
+  .mushroom-visual {
+    position: fixed;
+    bottom: 0;
+    z-index: 500;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(50px) scale(0.8);
+    width: 60px;
+    height: auto;
+    animation: mushroomAppear 2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+
+  @keyframes mushroomAppear {
+    0% { opacity: 0; transform: translateY(50px) scale(0.8); }
+    50% { opacity: 1; transform: translateY(-20px) scale(1.1); }
+    100% { opacity: 0; transform: translateY(-80px) scale(0.9); }
+  }
+
+  @media (max-width: 768px) {
+    .fairblock-logo { width: 60px; height: 60px; }
+    h1 { font-size: 2.5rem; }
+    .typing-area { font-size: 1.4rem; line-height: 1.8rem; padding: 20px; height: 150px; }
+    .mushroom-visual { width: 50px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stars-container"></div>
+
+<canvas id="matrix-canvas"></canvas>
+
+<div class="container">
+  <div class="header">
+    <div class="logo-container">
+        <img src="logo.png" alt="Bulk Logo" class="fairblock-logo" onerror="this.style.display='none'">
+    </div>
+    <h1>Bulk Typing Mastery</h1>
+    <p class="subtitle">Master trading through typing synergy and growth</p>
+  </div>
+
+  <div class="controls">
+    <button data-time="15" class="time-btn selected">15 sec</button>
+    <button data-time="30" class="time-btn">30 sec</button>
+    <button data-time="60" class="time-btn">60 sec</button>
+    <button id="start-btn">Start Challenge</button>
+  </div>
+
+  <div class="game-container">
+    <div class="progress-container">
+      <div class="progress-bar"></div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-item">
+        <div class="stat-label">Time</div>
+        <div class="stat-value" id="time-display">--</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">WPM</div>
+        <div class="stat-value" id="wpm-display">0</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Accuracy</div>
+        <div class="stat-value" id="accuracy-display">100%</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Combo</div>
+        <div class="stat-value combo-indicator" id="combo-display">0</div>
+      </div>
+    </div>
+
+    <div class="typing-area" tabindex="0" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></div>
+  </div>
+</div>
+
+<div class="results-overlay hidden">
+  <div class="results">
+    <h2>Challenge Complete!</h2>
+    <div class="results-grid">
+      <div class="result-item">
+        <div class="result-value" id="final-wpm">0</div>
+        <div class="result-label">Words Per Minute</div>
+      </div>
+      <div class="result-item">
+        <div class="result-value" id="final-accuracy">0%</div>
+        <div class="result-label">Accuracy</div>
+      </div>
+      <div class="result-item">
+        <div class="result-value" id="final-chars">0</div>
+        <div class="result-label">Characters Typed</div>
+      </div>
+      <div class="result-item">
+        <div class="result-value" id="final-combo">0</div>
+        <div class="result-label">Max Combo</div>
+      </div>
+    </div>
+    <button onclick="location.reload()">Try Again</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const textPool = [
+    "Bulk is a decentralized trading protocol optimizing DeFi infrastructure.",
+    "Discover ways to maximize yield in trading pools with minimal fees.",
+    "Join Bulk to unlock trading opportunities and passive income.",
+    "Advanced algorithms ensure secure and efficient trade execution.",
+    "Community governance drives Bulk's protocol evolution.",
+    "Explore liquidity pools for enhanced rewards and transparency.",
+    "Bulk provides audited smart contracts for safe trading.",
+    "Build a diversified portfolio with automated strategies.",
+    "Earn through trading and staking in the Bulk ecosystem.",
+    "Prioritizing security, scalability, and user experience.",
+    "Connect investors and traders in a unified network.",
+    "Bulk's interface focuses on growth and efficiency."
+  ];
+
+  const typingArea = document.querySelector('.typing-area');
+  const startBtn = document.getElementById('start-btn');
+  const timeBtns = document.querySelectorAll('.time-btn');
+  const resultsOverlay = document.querySelector('.results-overlay');
+  const progressBar = document.querySelector('.progress-bar');
+  const timeDisplay = document.getElementById('time-display');
+  const wpmDisplay = document.getElementById('wpm-display');
+  const accuracyDisplay = document.getElementById('accuracy-display');
+  const comboDisplay = document.getElementById('combo-display');
+
+  let timer = null;
+  let timeLimit = 15;
+  let timeLeft = 0;
+  let isRunning = false;
+  let words = [];
+  let currentWordIndex = 0;
+  let currentInput = '';
+  let correctCharsTotal = 0;
+  let totalCharsTyped = 0;
+  let currentCombo = 0;
+  let maxCombo = 0;
+  const activeMushrooms = [];
+  const maxActiveMushrooms = 5;
+  const mushroomImageUrl = 'bulk.png';
+
+  // Function to create twinkling stars
+  function createStars() {
+    const starsContainer = document.querySelector('.stars-container');
+    starsContainer.innerHTML = '';
+    const numberOfStars = 100;
+    
+    for (let i = 0; i < numberOfStars; i++) {
+      const star = document.createElement('div');
+      star.classList.add('star');
+      
+      // Random size between 1-3px - small like real stars
+      const size = Math.random() * 2 + 0.5;
+      star.style.width = `${size}px`;
+      star.style.height = `${size}px`;
+      
+      // Random position across the entire sky
+      star.style.left = `${Math.random() * 100}vw`;
+      star.style.top = `${Math.random() * 100}vh`;
+      
+      // Random animation duration (2-5 seconds) for varied twinkling
+      star.style.animationDuration = `${Math.random() * 3 + 2}s`;
+      
+      // Stagger animation start times
+      star.style.animationDelay = `${Math.random() * 2}s`;
+      
+      starsContainer.appendChild(star);
+    }
+  }
+
+  timeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (isRunning) return;
+      timeBtns.forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      timeLimit = +btn.dataset.time;
+      timeDisplay.textContent = timeLimit + ' sec';
+    });
+  });
+
+  function getRandomText() {
+    let combined = '';
+    const minWordsNeeded = 80;
+    while (combined.split(' ').length < minWordsNeeded) {
+      combined += ' ' + textPool[Math.floor(Math.random() * textPool.length)];
+    }
+    return combined.trim();
+  }
+
+  function prepareWords() {
+    const text = getRandomText();
+    words = text.split(/\s+/).filter(word => word.length > 0);
+    currentWordIndex = 0;
+    currentInput = '';
+    correctCharsTotal = 0;
+    totalCharsTyped = 0;
+    currentCombo = 0;
+    maxCombo = 0;
+  }
+
+  function renderWords() {
+    typingArea.innerHTML = '';
+    const wordsToDisplayCount = 20;
+    const visibleWords = words.slice(currentWordIndex, currentWordIndex + wordsToDisplayCount);
+    
+    visibleWords.forEach((word, idx) => {
+      const wordSpan = document.createElement('span');
+      wordSpan.classList.add('word');
+      
+      for (let i = 0; i < word.length; i++) {
+        const charSpan = document.createElement('span');
+        charSpan.textContent = word[i];
+        charSpan.classList.add('char');
+        
+        if (idx === 0) {
+          if (i < currentInput.length) {
+            if (currentInput[i] === word[i]) charSpan.classList.add('correct');
+            else charSpan.classList.add('incorrect');
+          }
+          if (i === currentInput.length) charSpan.classList.add('current');
+        }
+        wordSpan.appendChild(charSpan);
+      }
+      
+      if (idx !== visibleWords.length - 1) wordSpan.appendChild(document.createTextNode(' '));
+      typingArea.appendChild(wordSpan);
+    });
+  }
+
+  function updateProgress() {
+    const progress = ((timeLimit - timeLeft) / timeLimit) * 100;
+    progressBar.style.width = progress + '%';
+  }
+
+  function updateStats(isFinal = false) {
+    let correctCharsCount = 0;
+    for (let i = 0; i < currentWordIndex; i++) correctCharsCount += words[i].length;
+    for (let i = 0; i < currentInput.length; i++) {
+      if (i < words[currentWordIndex].length && currentInput[i] === words[currentWordIndex][i]) correctCharsCount++;
+    }
+    
+    const elapsed = timeLimit - timeLeft;
+    const minutes = elapsed / 60;
+    const wpm = minutes > 0 ? Math.round((correctCharsCount / 5) / minutes) : 0;
+    
+    // Accurate accuracy calculation
+    let totalAttempted = 0;
+    for (let i = 0; i < currentWordIndex; i++) totalAttempted += words[i].length;
+    totalAttempted += currentInput.length;
+    const accuracy = totalAttempted > 0 ? Math.round((correctCharsCount / totalAttempted) * 100) : 100;
+    
+    timeDisplay.textContent = timeLeft + ' sec';
+    wpmDisplay.textContent = wpm;
+    accuracyDisplay.textContent = accuracy + '%';
+    comboDisplay.textContent = currentCombo;
+    
+    if (isFinal) {
+      document.getElementById('final-wpm').textContent = wpm;
+      document.getElementById('final-accuracy').textContent = accuracy + '%';
+      document.getElementById('final-chars').textContent = totalCharsTyped;
+      document.getElementById('final-combo').textContent = maxCombo;
+      resultsOverlay.classList.remove('hidden');
+    }
+  }
+
+  function createMushroomVisual() {
+    if (activeMushrooms.length >= maxActiveMushrooms) {
+      const oldestMushroom = activeMushrooms.shift();
+      if (oldestMushroom && oldestMushroom.element) oldestMushroom.element.remove();
+    }
+    
+    const mushroomElement = document.createElement('img');
+    mushroomElement.src = mushroomImageUrl;
+    mushroomElement.classList.add('mushroom-visual');
+    const randomLeft = Math.random() * 90;
+    mushroomElement.style.left = `${randomLeft}%`;
+    document.body.appendChild(mushroomElement);
+    
+    const mushroomData = {
+      element: mushroomElement,
+      timer: setTimeout(() => {
+        mushroomElement.remove();
+        const index = activeMushrooms.findIndex(m => m.element === mushroomElement);
+        if (index > -1) activeMushrooms.splice(index, 1);
+      }, 2000)
+    };
+    activeMushrooms.push(mushroomData);
+  }
+
+  function startGame() {
+    if (isRunning) return;
+    isRunning = true;
+    timeLeft = timeLimit;
+    prepareWords();
+    renderWords();
+    createStars();
+    typingArea.focus();
+    updateStats();
+    updateProgress();
+    
+    timer = setInterval(() => {
+      timeLeft--;
+      updateProgress();
+      if (timeLeft <= 0) finishGame();
+      else updateStats();
+    }, 1000);
+  }
+
+  function finishGame() {
+    clearInterval(timer);
+    isRunning = false;
+    typingArea.blur();
+    updateStats(true);
+  }
+
+  function handleInput(e) {
+    if (!isRunning) return;
+    
+    if (e.key.length === 1 && /^[a-zA-Z0-9]$/.test(e.key)) {
+      totalCharsTyped++;
+      const currentWord = words[currentWordIndex];
+      if (currentInput.length < currentWord.length) {
+        currentInput += e.key;
+        if (e.key !== currentWord[currentInput.length - 1]) currentCombo = 0;
+      }
+    } else if (e.key === ' ') {
+      if (currentInput === words[currentWordIndex]) {
+        currentCombo++;
+        maxCombo = Math.max(maxCombo, currentCombo);
+        currentWordIndex++;
+        currentInput = '';
+        setTimeout(createMushroomVisual, 50);
+        if (currentWordIndex >= words.length) prepareWords();
+      } else {
+        currentCombo = 0;
+        currentWordIndex++;
+        currentInput = '';
+        if (currentWordIndex >= words.length) prepareWords();
+      }
+    } else if (e.key === 'Backspace' && currentInput.length > 0) {
+      currentInput = currentInput.slice(0, -1);
+    }
+    
+    renderWords();
+    updateStats();
+  }
+
+  startBtn.addEventListener('click', startGame);
+  typingArea.addEventListener('keydown', handleInput);
+  typingArea.addEventListener('blur', () => { if (isRunning) typingArea.focus(); });
+
+  timeDisplay.textContent = timeLimit + ' sec';
+  createStars();
+
+  // Matrix background canvas
+  const canvas = document.getElementById('matrix-canvas');
+  const ctx = canvas.getContext('2d');
+  let width = canvas.width = window.innerWidth;
+  let height = canvas.height = window.innerHeight;
+  const matrixChars = "BULK TRADE DEFI STAKING YIELD POOLS TOKENS SECURE 0123456789";
+  const fontSize = 14;
+  let columns = Math.floor(width / fontSize);
+  const drops = Array(columns).fill(0);
+
+  function drawMatrix() {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.04)';
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = '#FFF';
+    ctx.font = fontSize + 'px JetBrains Mono, monospace';
+    
+    for (let i = 0; i < drops.length; i++) {
+      const text = matrixChars[Math.floor(Math.random() * matrixChars.length)];
+      ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+      if (drops[i] * fontSize > height && Math.random() > 0.95) drops[i] = 0;
+      drops[i]++;
+    }
+  }
+
+  setInterval(drawMatrix, 35);
+
+  window.addEventListener('resize', () => {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+    const newColumns = Math.floor(width / fontSize);
+    if (newColumns > columns) {
+      for (let i = columns; i < newColumns; i++) drops.push(0);
+    } else if (newColumns < columns) {
+      drops.splice(newColumns);
+    }
+    columns = newColumns;
+  });
+})();
+</script>
+</body>
+</html>
